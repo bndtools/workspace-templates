@@ -68,24 +68,6 @@ Options:
 Environment: `JAVA_HOME`; `TESTBED_CURL_OPTS` for extra curl options (for
 example `--ssl-no-revoke` behind TLS interception).
 
-On Linux, CI runs the testbed, `openbox` and `trayer` on the same dedicated
-Xvfb display. The tray wrapper starts `openbox` first (GTK dialogs need a
-window manager to lay out and expose their action area via AT-SPI) and then
-checks that `trayer` owns the X11 system-tray selection; it forces GTK to use
-that X display and fails if either host cannot start or stops during the
-run. To reproduce locally, install `xvfb`, `xauth`, `trayer`, `openbox`,
-Python 3, libX11, D-Bus, AT-SPI, `python3-pyatspi`, `xdotool` and
-`x11-utils`, then use:
-
-```bash
-NO_AT_BRIDGE=0 GTK_A11Y=always dbus-run-session -- xvfb-run -a \
-  bash testbed/lib/with-tray.sh bash testbed/testbed.sh \
-  --fragment eclipse-apps__tray-app --fragment eclipse-apps__tray-app-swtbot-tests
-```
-
-An existing desktop session may already have a tray host; the wrapper refuses
-to replace it. The usual automatic `xvfb-run` fallback alone provides no tray.
-
 Slugs are the fragment path with `/` replaced by `__`, e.g.
 `eclipse-apps__app-ui`, `eclipse__eclipse_4.41_platform`.
 

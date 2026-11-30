@@ -10,7 +10,6 @@ provides the `cnf/ext` repository configuration, without duplicating it here.
 | `ui` | [`example.rcp.ui`](ui/example.rcp.ui/README.md) | SWT/JFace progress dialog |
 | `app-ui` | [`example.rcp.app.ui`](app-ui/example.rcp.app.ui/README.md) | Eclipse 4 product with application model, handlers, and CSS |
 | `tray-app` | [`example.rcp.tray`](tray-app/example.rcp.tray/README.md) | SWT system tray application with menus and dialogs |
-| `tray-app-swtbot-tests` | [`example.rcp.tray.swtbot.tests`](tray-app-swtbot-tests/example.rcp.tray.swtbot.tests/README.md) | Tray application SWTBot tests; also requires `tray-app` |
 | `swtbot-repo` | — | Shared SWTBot repository configuration, required by test fragments |
 | `swtbot-tests` | [`example.rcp.app.ui.swtbot.tests`](swtbot-tests/example.rcp.app.ui.swtbot.tests/README.md) | SWTBot tests; also requires `app-ui` |
 
@@ -19,8 +18,8 @@ The examples are adapted from
 The tray example is adapted from [Gaia](https://github.com/peterkir/gaia)
 and is licensed under EPL-2.0; existing examples remain under Apache-2.0.
 Use Java 21 or newer. The application fragments provide the published bndtools
-application launcher through Maven Central. Test fragments additionally require
-the shared SWTBot repository fragment.
+application launcher through Maven Central. The test fragment additionally
+requires the shared SWTBot repository fragment.
 
 ## Build And Launch
 

@@ -1,3 +1,0 @@
--include: \
-    ${workspace}/example.rcp.tray/tray_linux.gtk.aarch64.bndrun,\
-    swtbot_shared.bndrun

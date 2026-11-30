@@ -38,10 +38,6 @@
     bndtools/workspace-templates/eclipse-apps/swtbot-repo; \
         name="Eclipse SWTBot Repository"; \
         description="Shared SWTBot repository configuration for Eclipse application tests.", \
-    bndtools/workspace-templates/eclipse-apps/tray-app-swtbot-tests; \
-        name="Eclipse RCP Tray SWTBot Tests"; \
-        description="SWTBot tests for the tray application."; \
-        require="bndtools/workspace-templates/eclipse-apps/tray-app,bndtools/workspace-templates/eclipse-apps/swtbot-repo,bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
     bndtools/workspace-templates/eclipse-apps/swtbot-tests; \
         name="Eclipse RCP SWTBot Tests"; \
         description="SWTBot UI tests for the Eclipse 4 application example."; \
