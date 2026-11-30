@@ -97,7 +97,7 @@ jobs:
 
       - name: Install X11 and tray host
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb xauth trayer dbus-x11 at-spi2-core python3-pyatspi xdotool x11-utils
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb xauth trayer openbox dbus-x11 at-spi2-core python3-pyatspi xdotool x11-utils
 
       - name: Install bash 5
         if: runner.os == 'macOS'

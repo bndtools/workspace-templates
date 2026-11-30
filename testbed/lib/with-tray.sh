@@ -6,7 +6,7 @@ if [[ -z "${DISPLAY:-}" ]]; then
   echo "with-tray: DISPLAY is not set" >&2
   exit 1
 fi
-for command in python3 trayer; do
+for command in python3 trayer openbox xprop; do
   if ! command -v "$command" >/dev/null 2>&1; then
     echo "with-tray: missing $command" >&2
     exit 1
@@ -19,6 +19,40 @@ fi
 
 # GTK must use the same X display as the tray, even in a Wayland session.
 export GDK_BACKEND=x11
+
+wm_present() {
+  xprop -root _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1
+}
+
+if wm_present; then
+  echo "with-tray: display already has a window manager" >&2
+  exit 1
+fi
+
+cleanup() {
+  [[ -n "${tray_pid:-}" ]] && { kill "$tray_pid" 2>/dev/null || true; wait "$tray_pid" 2>/dev/null || true; }
+  [[ -n "${wm_pid:-}" ]] && { kill "$wm_pid" 2>/dev/null || true; wait "$wm_pid" 2>/dev/null || true; }
+}
+trap cleanup EXIT
+
+# GTK dialogs need a window manager to lay out and realize their action area;
+# without one the OK button never becomes visible or accessible (AT-SPI).
+openbox --sm-disable &
+wm_pid=$!
+
+wm_ready=0
+for ((i = 0; i < 50; i++)); do
+  kill -0 "$wm_pid" 2>/dev/null || break
+  if wm_present; then
+    wm_ready=1
+    break
+  fi
+  sleep 0.1
+done
+if (( ! wm_ready )); then
+  echo "with-tray: openbox failed to register as the window manager" >&2
+  exit 1
+fi
 
 tray_owner() {
   python3 -c '
@@ -57,11 +91,6 @@ fi
 trayer --edge top --align right --widthtype request --height 32 \
   --transparent false --SetDockType true --SetPartialStrut true &
 tray_pid=$!
-cleanup() {
-  kill "$tray_pid" 2>/dev/null || true
-  wait "$tray_pid" 2>/dev/null || true
-}
-trap cleanup EXIT
 
 ready=0
 for ((i = 0; i < 50; i++)); do
@@ -83,6 +112,10 @@ status=0
 owner="$(tray_owner)"
 if ! kill -0 "$tray_pid" 2>/dev/null || [[ "$owner" == 0 ]]; then
   echo "with-tray: system tray host stopped during the command" >&2
+  exit 1
+fi
+if ! kill -0 "$wm_pid" 2>/dev/null; then
+  echo "with-tray: window manager stopped during the command" >&2
   exit 1
 fi
 exit "$status"

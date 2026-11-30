@@ -21,8 +21,11 @@ GTK message boxes, not SWT shells discoverable by SWTBot.
 
 ## Linux prerequisites
 
-- Java 21+, a working X11 display with `GDK_BACKEND=x11`, and a `trayer`
-  process on that same display.
+- Java 21+, a working X11 display with `GDK_BACKEND=x11`, a window manager
+  (e.g. `openbox`) and a `trayer` process on that same display. GTK dialogs
+  need a window manager to lay out and expose their action area (the OK
+  button) via AT-SPI; without one the dialog is found but its button never
+  appears in the accessible tree.
 - `xdotool`, `xwininfo`, Python 3, `python3-pyatspi`, AT-SPI, and a D-Bus
   session accessible to both the app and test. On Ubuntu these are provided
   by `xdotool`, `x11-utils`, `python3-pyatspi`, `at-spi2-core` and `dbus-x11`.
