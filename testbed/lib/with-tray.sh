@@ -21,7 +21,9 @@ fi
 export GDK_BACKEND=x11
 
 wm_present() {
-  xprop -root _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1
+  # xprop exits 0 even when the property is absent (it prints "not found" to
+  # stdout instead), so check the output rather than the exit status.
+  xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id #'
 }
 
 if wm_present; then
