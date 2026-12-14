@@ -20,6 +20,7 @@ There is no product code here. Content is bnd config (`cnf/ext/*.bnd`, `*.bndrun
 | `eclipse-apps/{headless,ui,app-ui,tray-app}` | Eclipse RCP examples; require the latest platform fragment. See [eclipse-apps/README.md](eclipse-apps/README.md). |
 | `eclipse-apps/swtbot-tests` | SWTBot tests for `app-ui`; require the latest platform, `swtbot-repo` and `app-ui`. |
 | `eclipse-apps/swtbot-repo` | Shared SWTBot p2 repository config (`cnf/ext`, no project); required by every SWTBot test fragment. |
+| `eclipse-epp-products/<YYYY-MM>/{shared,<product>}` | Standalone bndrun launches for Eclipse EPP IDE packages; product fragments require `shared`. See [eclipse-epp-products/README.md](eclipse-epp-products/README.md). |
 | `testbed/` | Test harness. See [testbed/README.md](testbed/README.md). |
 | `.github/workflows/` | `testbed.yml` (reusable), `poll-bnd-master.yml`, `bnd-master.yml`. |
 

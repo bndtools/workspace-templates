@@ -1,0 +1,123 @@
+# Shared settings of all Eclipse IDE package launches. Not runnable on its own: every
+# <product>/<product>.common.bndrun includes it with ~, so the product's values (eclipse.ini as
+# -runvm/-runprogramargs, config.ini as -runproperties) win over the ones set here.
+#
+# The launches behave like the installed packages: bnd's launcher and org.bndtools.applaunch take
+# the place of the Equinox launcher (eclipse.exe, org.eclipse.equinox.launcher) and of
+# simpleconfigurator.
+
+# -standalone severs the link to the workspace; every clause is an OSGi XML repository index,
+# generated from the p2 repositories with regenerate-indexes.bndrun. Bundles are downloaded on demand.
+-standalone: \
+	${.}/index/simrel-2026-12.xml.gz;name=SimRel-2026-12;cache=${.}/../.cache/simrel-2026-12,\
+	${.}/index/epp-2026-12.xml.gz;name=EPP-2026-12;cache=${.}/../.cache/epp-2026-12
+
+# The platform (osgi.os/ws/arch, platform.* macros, VM args) comes from platform.<os>.<arch>.bndrun,
+# which the <product>.<os>.bndrun launch files include next to <product>.common.bndrun.
+
+# Eclipse features may <require> the fragments of every platform (e.g. the terminal
+# feature requires org.eclipse.cdt.core.<os>.<arch>, some features the SWT fragments). Such a
+# dependency is mandatory for the resolver, so the resolver must see all platforms to satisfy it.
+# -runprovidedcapabilities is only seen by the resolver: -runsystemcapabilities would also be
+# passed to Equinox, which would then resolve the fragments of all platforms (Eclipse-PlatformFilter),
+# e.g. the SWT cocoa fragment on Windows. The members that really belong to a feature are still
+# selected by osgi.os/ws/arch of the platform file; the -runbundles+ decorator below drops the
+# fragments of other platforms.
+-runprovidedcapabilities.platform: \
+	eclipse.platform;\
+		osgi.os:List<String>="macosx,linux,win32";\
+		osgi.ws:List<String>="cocoa,gtk,win32";\
+		osgi.arch:List<String>="aarch64,x86_64,riscv64,ppc64le"
+
+# ${feature;<id>} requires an Eclipse feature; the resolver expands it into its bundles
+feature = bnd.identity;id=${1};type=org.eclipse.update.feature
+# ${plugin;<id>} requires a bundle (not a feature of the same id)
+plugin = osgi.identity;filter:='(&(osgi.identity=${1})(type=osgi.bundle))'
+
+-runfw: org.eclipse.osgi
+-runee: JavaSE-25
+
+# Root features that every EPP package installs. org.eclipse.justj.epp (the bundled
+# JRE) is not part of the p2 repositories and not needed: bnd launches on the local JVM.
+common.features = \
+	org.eclipse.egit,\
+	org.eclipse.epp.mpc,\
+	org.eclipse.epp.package.common.feature,\
+	org.eclipse.jgit,\
+	org.eclipse.mylyn.wikitext.feature,\
+	org.eclipse.oomph.setup,\
+	org.eclipse.platform,\
+	org.eclipse.terminal.feature,\
+	org.eclipse.tm4e.feature,\
+	org.eclipse.tm4e.language_pack.feature
+
+-runrequires.common: ${map;feature;${common.features}}
+
+# Bundles that p2 installs but the resolver does not derive from the features:
+# - org.eclipse.pde.runtime: optional, greedy requirement in the p2.inf of org.eclipse.epp.package.common.feature
+# - org.eclipse.cdt.core.<os>: requirement in the p2.inf of the terminal connectors
+# - org.eclipse.egit, org.eclipse.rcp: branding bundles named like their feature; the resolver
+#   takes the feature itself for the bundle the feature asks for
+# - org.eclipse.nebula.widgets.cdatetime: optional Require-Bundle of org.eclipse.emf.edit.ui
+-runrequires.installation: \
+	${plugin;org.eclipse.pde.runtime},\
+	${plugin;org.eclipse.egit},\
+	${plugin;org.eclipse.rcp},\
+	${plugin;org.eclipse.nebula.widgets.cdatetime},\
+	osgi.identity;filter:='(osgi.identity=org.eclipse.cdt.core.${platform.os})'
+
+# org.bndtools.applaunch processes -runprogramargs like the Equinox launcher and runs the Eclipse
+# application on bnd's main thread. It comes from Maven Central and is not part of the product, so
+# it is not resolved but added to the resolved -runbundles. The repository holds only this artifact
+# (transitive=false). The jar is cached in ~/.m2/repository, the generated index in .cache/ of the
+# release folder (location is relative to the folder bnd runs in). bnd copies only the -plugin.*
+# keys into the standalone workspace, so the version is written out instead of using a macro.
+-plugin.applaunch: \
+	aQute.bnd.repository.maven.pom.provider.BndPomRepository;\
+		name=MavenCentral;\
+		releaseUrl='https://repo1.maven.org/maven2/';\
+		revision='org.bndtools:org.bndtools.applaunch:7.5.0';\
+		transitive=false;\
+		location=.cache/pom-MavenCentral.xml
+-runbundles.applaunch: org.bndtools.applaunch;version='[7.5.0,7.5.1)'
+
+# Start levels of the installed packages (bundles.info, from the tooling units of the EPP product
+# and configure.logback.classic) plus 1, which leaves level 1 to org.bndtools.applaunch: it has to
+# see the launcher's arguments before org.eclipse.core.runtime starts the application container.
+# All other bundles get the default level 4 + 1, the framework ends on osgi.startLevel 6 + 1.
+# A decorator only touches bundles that are in -runbundles; the first matching entry wins, so the
+# fragments of this platform are listed before the negations that drop the ones of other platforms.
+-runbundles+: \
+	org.bndtools.applaunch;startlevel=1,\
+	org.eclipse.equinox.simpleconfigurator;startlevel=2,\
+	ch.qos.logback.classic;startlevel=3,\
+	org.apache.aries.spifly.dynamic.bundle;startlevel=3,\
+	org.apache.felix.scr;startlevel=3,\
+	org.eclipse.equinox.common;startlevel=3,\
+	org.eclipse.equinox.event;startlevel=3,\
+	slf4j.simple;startlevel=3,\
+	org.eclipse.cdt.core.${platform.os},\
+	org.eclipse.cdt.core.${platform.os}.${platform.arch},\
+	!org.eclipse.cdt.core.linux*,\
+	!org.eclipse.cdt.core.macosx*,\
+	!org.eclipse.cdt.core.win32*,\
+	org.eclipse.swt.${platform.ws}.${platform.os}.${platform.arch},\
+	!org.eclipse.swt.cocoa.*,\
+	!org.eclipse.swt.gtk.*,\
+	!org.eclipse.swt.win32.*${if;${def;platform.foreign};,${platform.foreign}}
+
+# osgi.compatibility.bootdelegation is what EclipseStarter (the Equinox launcher) sets: bundles load
+# JRE packages they do not import (e.g. org.xml.sax in p2) from the boot class path.
+-runproperties.installation: \
+	launch.startlevel.default=5,\
+	org.osgi.framework.startlevel.beginning=7,\
+	osgi.compatibility.bootdelegation=true
+
+# What the native launcher puts in front of the arguments of eclipse.ini
+launcher.args = -os, ${platform.os}, -ws, ${platform.ws}, -arch, ${platform.arch}
+
+# VM arguments that p2 adds to the eclipse.ini of every package: org.eclipse.jdt.core, org.eclipse.epp.package.common.feature.feature.group
+vmargs.common = \
+	-XX:CompileCommand=quiet,\
+	'-XX:CompileCommand=exclude org.eclipse.jdt.internal.core.dom.rewrite.ASTRewriteAnalyzer::getExtendedRange',\
+	-Dorg.eclipse.ecf.provider.filetransfer.excludeContributors=org.eclipse.ecf.provider.filetransfer.httpclientjava

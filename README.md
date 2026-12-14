@@ -14,6 +14,9 @@ Learn more about [Template Fragments in bnd / bndtools](https://bnd.bndtools.org
 See [Eclipse Application Templates](eclipse-apps/README.md) for headless, SWT,
 Eclipse 4 product, and SWTBot examples using the latest Eclipse Platform fragment.
 
+See [Eclipse EPP Standalone Product Templates](eclipse-epp-products/README.md)
+for standalone bndrun launches of the Eclipse IDE packages.
+
 ## Testing The Fragments
 
 The [testbed](testbed/README.md) installs every fragment with the latest bnd

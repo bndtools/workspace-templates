@@ -1,0 +1,4 @@
+# Holds the standalone bndrun files that launch the Eclipse IDE packages.
+# The bndrun files do not inherit from this project or from the workspace.
+
+-nobundles: true
