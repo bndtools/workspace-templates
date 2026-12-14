@@ -134,6 +134,12 @@ push @out, "No issues.", "" unless $any_issue;
 push @out, "## Details", "";
 for my $t (@tests) {
   push @out, "### $t", "";
+  my @demo_files = grep { -f "$work/$t/demo/$_" }
+    qw(events.tsv capture.log demo.mov demo-captioned.mp4 captions.srt captions.vtt timing.tsv);
+  if (@demo_files) {
+    push @out, "Demo outputs (manual recording, if present, must be reviewed): "
+      . join(' ', map { "[$_]($t/demo/$_)" } @demo_files), "";
+  }
   push @out, "| Step | Subject | Status | Exit | Log | Detail |", "|---|---|---|---|---|---|";
   for my $r (@{ $rows{$t} || [] }) {
     my $log = ($r->{log} ne '-' && -f "$work/$r->{log}") ? "[log]($r->{log})" : '';

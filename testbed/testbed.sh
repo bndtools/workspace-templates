@@ -11,6 +11,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 # shellcheck source=lib/common.sh
 source "$here/lib/common.sh"
+# shellcheck source=lib/demo.sh
+source "$here/lib/demo.sh"
 
 usage() {
   cat <<'EOF'
@@ -25,6 +27,9 @@ usage: testbed.sh [options]
   --run-timeout <seconds>               launch timeout for long running apps (default 90)
   --keep-all                            keep workspaces of passing tests too
   --work-dir <dir>                      output directory (default testbed/work/<os>-<bnd>-<timestamp>)
+  --demo                                paced macOS SWTBot demo; keeps workspace, normal tests unchanged
+  --demo-step-seconds <1..60>           hold each demo state (default 4)
+  --demo-record <manual|none>           manual macOS recording checkpoint or rehearsal (default manual)
   --list                                print fragment slugs and exit
   -h, --help
 Without --fragment/--individual/--all-in-one both --individual and --all-in-one run.
@@ -34,7 +39,12 @@ EOF
 
 BND_SPEC="release"; FRAGMENTS=(); INDIVIDUAL=0; ALL_IN_ONE=0; INCLUDE_ARCHIVED=0
 SKIP_RUN=0; RUN_TIMEOUT=90; KEEP_ALL=0; WORK=""; LIST=0
+DEMO=0; DEMO_STEP_SECONDS=""; DEMO_RECORD=""; RUN_TIMEOUT_SET=0
 while (( $# )); do
+  case "$1" in
+    --bnd|--fragment|--run-timeout|--work-dir|--demo-step-seconds|--demo-record)
+      (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "missing value for $1" 2 ;;
+  esac
   case "$1" in
     --bnd) BND_SPEC="$2"; shift 2 ;;
     --fragment) FRAGMENTS+=("$2"); shift 2 ;;
@@ -42,14 +52,19 @@ while (( $# )); do
     --all-in-one) ALL_IN_ONE=1; shift ;;
     --include-archived) INCLUDE_ARCHIVED=1; shift ;;
     --skip-run) SKIP_RUN=1; shift ;;
-    --run-timeout) RUN_TIMEOUT="$2"; shift 2 ;;
+    --run-timeout) RUN_TIMEOUT="$2"; RUN_TIMEOUT_SET=1; shift 2 ;;
     --keep-all) KEEP_ALL=1; shift ;;
     --work-dir) WORK="$2"; shift 2 ;;
+    --demo) DEMO=1; shift ;;
+    --demo-step-seconds) DEMO_STEP_SECONDS="$2"; shift 2 ;;
+    --demo-record) DEMO_RECORD="$2"; shift 2 ;;
     --list) LIST=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown option: $1" 2 ;;
   esac
 done
+[[ "$RUN_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || die "--run-timeout must be a positive integer" 2
+demo_validate_options
 if (( ${#FRAGMENTS[@]} == 0 && INDIVIDUAL == 0 && ALL_IN_ONE == 0 )); then INDIVIDUAL=1; ALL_IN_ONE=1; fi
 
 # ---------------------------------------------------------------- preflight
@@ -105,6 +120,9 @@ started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run_timeout=$RUN_TIMEOUT
 skip_run=$SKIP_RUN
 EOF
+if (( DEMO )); then
+  printf 'demo=true\ndemo_step_seconds=%s\ndemo_record=%s\n' "$DEMO_STEP_SECONDS" "$DEMO_RECORD" >>"$WORK/meta.env"
+fi
 err "bnd $BND_VERSION, java $JAVA_VERSION, host $HOST, work $WORK"
 
 # ---------------------------------------------------------------- zip fragments
@@ -340,6 +358,14 @@ step_run_swtbot() {
     return
   fi
   write_swtbot_harness "$harness"
+  if (( DEMO )); then
+    DEMO_DIR="$TEST_DIR/demo"
+    if ! demo_harness_properties >>"$harness"; then
+      next_log resolve-swtbot-harness; log="$LOG"
+      record resolve "$harness_rel" FAIL 1 "$log" "cannot write demo harness properties"
+      return
+    fi
+  fi
   next_log resolve-swtbot-harness; log="$LOG"
   ( cd "$WS" && bnd resolve resolve -W "$harness_rel" ) >"$log" 2>&1 || rc=$?
   if (( rc != 0 )) || grep -qE 'Unable to resolve|Resolution failed|^! ' "$log"; then
@@ -350,13 +376,23 @@ step_run_swtbot() {
   record resolve "$harness_rel" PASS 0 "$log" ""
 
   next_log run-swtbot-harness; log="$LOG"; rc=0
+  if (( DEMO )) && ! demo_ready; then
+    record run "$rel" FAIL 1 "$DEMO_DIR/capture.log" "demo recording checkpoint failed or was cancelled"
+    return
+  fi
   junit="$LOGS/junit-$(sanitize "$rel")"; mkdir -p "$junit"
   run_with_timeout "$RUN_TIMEOUT" "$log" "$dir" ${wrapper[@]+"${wrapper[@]}"} "$JAVA" "${JAVA_OPTS[@]}" -jar "$BND_JAR" run "$(basename "$harness")" || rc=$?
+  if (( DEMO )) && ! demo_finished; then
+    err "cannot save demo completion instructions"
+    rc=1
+  fi
   find "$dir/generated/test-reports" -name 'TEST-*.xml' -exec cp {} "$junit"/ \; 2>/dev/null || true
   counts="$(junit_counts "$junit")"
   if (( rc != 0 )); then record run "$rel" FAIL "$rc" "$log" "SWTBot harness exit $rc ($counts): $(grep -m1 -E 'FAIL|^! |Exception' "$log" || tail -1 "$log")"
   elif [[ "$counts" == "0 tests"* ]]; then record run "$rel" FAIL 1 "$log" "SWTBot harness reported no test results ($counts)"
   elif [[ "$counts" != *" 0 failures, 0 errors" ]]; then record run "$rel" FAIL 1 "$log" "SWTBot harness: $counts"
+  elif (( DEMO )) && ! perl "$here/lib/demo-captions.pl" --events "$DEMO_DIR/events.tsv" --check >>"$log" 2>&1; then
+    record run "$rel" FAIL 1 "$log" "demo events incomplete or invalid; inspect the launch log"
   else record run "$rel" PASS 0 "$log" "SWTBot harness: $counts"
   fi
 }
@@ -368,6 +404,10 @@ step_run() {
     [[ -n "$f" ]] || continue
     rel="${f#"$WS"/}"; dir="$(dirname "$f")"; platform=""
     next_log "run-$(sanitize "$rel")"; log="$LOG"
+    if (( DEMO )) && [[ "$rel" != *swtbot.tests/* ]]; then
+      record run "$rel" SKIP 0 - "demo launches only the SWTBot walkthrough"
+      continue
+    fi
     if [[ "$(basename "$f")" =~ _((linux\.gtk|win32\.win32|macosx\.cocoa)\.(x86-64|aarch64))\.bndrun$ ]]; then
       platform="${BASH_REMATCH[1]}"
       [[ "$platform" == "$HOST" ]] || { record run "$rel" SKIP 0 - "platform $platform != $HOST"; continue; }
@@ -429,7 +469,11 @@ run_test() { # name slugs...
     step_repos
     step_build
     step_resolve
-    (( SKIP_RUN )) || step_run
+    if (( DEMO && TEST_FAILED )); then
+      record run demo SKIP 0 - "demo preparation failed; recording checkpoint not opened"
+    else
+      (( SKIP_RUN )) || step_run
+    fi
   fi
   end_test
 }

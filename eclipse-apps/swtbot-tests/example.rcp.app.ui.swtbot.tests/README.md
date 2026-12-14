@@ -26,6 +26,19 @@ This project contains SWTBot tests for the Eclipse 4 application in
 The test launch uses separate runtime storage and keeps the SWT event loop on
 the main thread.
 
+## Paced macOS Demo
+
+The repository [testbed](../../../testbed/README.md#record-a-macos-demo) can reuse
+this lifecycle test as a readable, manually recorded demo. Its opt-in mode
+slows SWTBot actions, holds each visible state, selects the five sample rows,
+and leaves the Quit confirmation visible before confirming. Normal IDE and
+testbed test launches retain their existing timing and assertions.
+
+The testbed supplies `testbed.demo=true`, `testbed.demo.holdMillis`, and
+`testbed.demo.events` through its generated harness. Event files must not
+already exist. Failed or interrupted walkthroughs cannot generate successful
+subtitles. Demo holds run on background threads, never on the SWT UI thread.
+
 ## Run from the bnd CLI
 
 Install the [bnd CLI](https://bnd.bndtools.org/chapters/120-install.html), then

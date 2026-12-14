@@ -8,6 +8,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
@@ -73,9 +74,11 @@ public class SamplePartSWTBotTest {
     private static SWTBot                 bot;
     private static List<IStatus>          platformErrors;
     private static ILogListener           logListener;
+    private static DemoSteps              demo;
 
     @BeforeClass
     public static void beforeClass() throws InterruptedException {
+        demo = DemoSteps.fromSystemProperties();
         Bundle self = FrameworkUtil.getBundle(SamplePartSWTBotTest.class);
 
         // Derive the project directory from the bundle jar location
@@ -166,7 +169,7 @@ public class SamplePartSWTBotTest {
         swtDisplay.syncExec(() -> {
             SWTBotPreferences.SCREENSHOTS_DIR = screenshotDirectory.getAbsolutePath();
             SWTBotPreferences.TIMEOUT        = TIMEOUT_MS;
-            SWTBotPreferences.PLAYBACK_DELAY = 100;
+            SWTBotPreferences.PLAYBACK_DELAY = demo.playbackDelay();
         });
         System.out.println("[SWTBot] screenshots dir: " + screenshotsDir.getAbsolutePath());
 
@@ -185,6 +188,9 @@ public class SamplePartSWTBotTest {
     public static void afterClass() {
         if (logListener != null && Platform.isRunning()) {
             Platform.removeLogListener(logListener);
+        }
+        if (demo != null) {
+            demo.close();
         }
     }
 
@@ -218,13 +224,17 @@ public class SamplePartSWTBotTest {
             }
         }, TIMEOUT_MS);
         SWTBotShell mainShell = bot.shell(MAIN_WINDOW_TITLE);
+        demo.cue("activate", "Activate the Eclipse RCP application.");
         mainShell.activate();
-        captureScreen("01_main_window_open_screen.png");
+        demo.show("window", "The Eclipse RCP application is ready.");
+        if (!demo.enabled()) captureScreen("01_main_window_open_screen.png");
         captureShell(mainShell, "01_main_window_open_shell.png");
         captureSWT(mainShell, "01_main_window_open_swt.png");
 
         // ── Step 2: Verify the "Sample Part" tab is visible ───────────────────
+        demo.cue("open-part", "Open the Sample Part view.");
         bot.cTabItem(SAMPLE_PART_TITLE).activate();
+        demo.show("part", "The application model provides the Sample Part view.");
 
         // ── Step 3: Verify the table contains exactly 5 items ─────────────────
         SWTBotTable table = bot.table(0);
@@ -235,7 +245,27 @@ public class SamplePartSWTBotTest {
         assertEquals("Sample item 3", table.getTableItem(2).getText());
         assertEquals("Sample item 4", table.getTableItem(3).getText());
         assertEquals("Sample item 5", table.getTableItem(4).getText());
-        captureScreen("02_table_verified_screen.png");
+        demo.show("table", "The view contains five sample items.");
+        if (demo.enabled()) {
+            for (int row = 0; row < table.rowCount(); row++) {
+                final int targetRow = row;
+                final int[] selectedRow = { -1 };
+                // SWTBot select() delays several notifications after changing the row.
+                // Change it on the SWT thread so the caption starts with the visible state.
+                table.widget.getDisplay().syncExec(() -> {
+                    table.widget.setFocus();
+                    table.widget.setSelection(targetRow);
+                    table.widget.showSelection();
+                    Event selection = new Event();
+                    selection.widget = table.widget;
+                    table.widget.notifyListeners(SWT.Selection, selection);
+                    selectedRow[0] = table.widget.getSelectionIndex();
+                });
+                assertEquals("Selected sample row", row, selectedRow[0]);
+                demo.show("select-" + (row + 1), "Select sample item " + (row + 1) + ".");
+            }
+        }
+        if (!demo.enabled()) captureScreen("02_table_verified_screen.png");
         captureShell(mainShell, "02_table_verified_shell.png");
         captureSWT(mainShell, "02_table_verified_swt.png");
 
@@ -250,31 +280,51 @@ public class SamplePartSWTBotTest {
         // poll for the confirmation dialog and click OK from the UI thread side.
         // This completely avoids the background-thread race.
         final Display display = Display.getDefault();
+        final AtomicReference<RuntimeException> quitFailure = new AtomicReference<>();
         final Thread quitWatchdog = new Thread(() -> {
-            long deadline = System.currentTimeMillis() + TIMEOUT_MS;
-            while (System.currentTimeMillis() < deadline) {
-                if (display.isDisposed()) break;
-                try { Thread.sleep(100); } catch (InterruptedException ex) { break; }
-                if (display.isDisposed()) break;
-                final boolean[] clicked = { false };
-                display.syncExec(() -> {
+            try {
+                long deadline = System.currentTimeMillis() + TIMEOUT_MS;
+                while (System.currentTimeMillis() < deadline) {
                     if (display.isDisposed()) return;
-                    for (Shell s : display.getShells()) {
-                        if (QUIT_DIALOG_TITLE.equals(s.getText())) {
-                            clicked[0] = clickButtonInShell(s, "OK");
-                            return;
+                    Thread.sleep(100);
+                    if (display.isDisposed()) return;
+                    final Shell[] dialog = { null };
+                    final boolean[] clicked = { false };
+                    display.syncExec(() -> {
+                        if (display.isDisposed()) return;
+                        for (Shell s : display.getShells()) {
+                            if (QUIT_DIALOG_TITLE.equals(s.getText())) {
+                                dialog[0] = s;
+                                if (!demo.enabled()) clicked[0] = clickButtonInShell(s, "OK");
+                                return;
+                            }
                         }
+                    });
+                    if (dialog[0] != null && demo.enabled()) {
+                        // Hold on this background thread, not inside the SWT nested event loop.
+                        demo.show("confirmation", "Confirm Quit to close the application.");
+                        display.syncExec(() -> {
+                            if (!dialog[0].isDisposed()) {
+                                clicked[0] = clickButtonInShell(dialog[0], "OK");
+                            }
+                        });
                     }
-                });
-                if (clicked[0]) break;
+                    if (clicked[0]) return;
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                quitFailure.set(new IllegalStateException("Quit confirmation interrupted", ex));
+            } catch (RuntimeException ex) {
+                quitFailure.set(ex);
             }
         }, "quit-dialog-watchdog");
         quitWatchdog.setDaemon(true);
         quitWatchdog.start();
-        captureScreen("03_before_quit_screen.png");
+        if (!demo.enabled()) captureScreen("03_before_quit_screen.png");
         captureShell(mainShell, "03_before_quit_shell.png");
         captureSWT(mainShell, "03_before_quit_swt.png");
 
+        demo.cue("quit", "Request application shutdown.");
         if (SWTUtils.isMac()) {
             final MenuItem[] quitItem = { null };
             display.syncExec(() -> {
@@ -293,6 +343,10 @@ public class SamplePartSWTBotTest {
             bot.menu("File").menu("Quit").click();
         }
         quitWatchdog.join(TIMEOUT_MS);
+        if (quitFailure.get() != null) {
+            throw new IllegalStateException("Quit confirmation failed", quitFailure.get());
+        }
+        assertTrue("Quit confirmation watchdog did not finish", !quitWatchdog.isAlive());
 
         // ── Step 5: Wait for the main window to close ─────────────────────────
         // Use a simple Thread.sleep loop (not bot.waitUntil) because the Display
@@ -318,6 +372,7 @@ public class SamplePartSWTBotTest {
         assertTrue(
                 "Platform errors were recorded during the test session: " + platformErrors,
                 platformErrors.isEmpty());
+        demo.finish();
     }
 
     /**
