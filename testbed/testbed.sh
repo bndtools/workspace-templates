@@ -114,6 +114,7 @@ zip_fragment() { # slug path
   [[ "$parent" == "." ]] && parent=""
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
+    [[ -e "$repo/$f" || -L "$repo/$f" ]] || continue
     files+=("${f#"$parent"/}")
   done < <(git -C "$repo" ls-files -co --exclude-standard -- "$path")
   (( ${#files[@]} > 0 )) || die "no files for fragment $slug ($path)"
