@@ -36,9 +36,9 @@ There is no product code here. Content is bnd config (`cnf/ext/*.bnd`, `*.bndrun
 
 ## Adding an Eclipse release
 
-Use the `add-eclipse-release` skill for timestamps and process, but follow **this repo's current conventions** (the skill text may lag):
+Use the `new-eclipse-release` skill (`.github/skills/new-eclipse-release/SKILL.md`) for timestamps and process:
 
-- Dirs: `eclipse/eclipse_<pv>_platform` and `eclipse/eclipse_<pv>_simrel_<YYYY-MM>`, each with `cnf/ext/<dir>.bnd` and a committed `cnf/ext/<dir>_p2.index.xml.gz` file (e.g. `eclipse_4.41_platform_p2.index.xml.gz`) — keep dir, filenames, version properties and repo property names consistent.
+- Dirs: `eclipse/eclipse_<pv>_platform` and `eclipse/eclipse_<pv>_simrel_<YYYY-MM>`, each with `cnf/ext/<dir>.bnd` and a committed `cnf/ext/<dir>_p2.index.xml.gz` file (e.g. `eclipse_4.42_platform_p2.index.xml.gz`) — keep dir, filenames, version properties and repo property names consistent.
 - Properties are release-specific: `eclipse.repo.<pv>.p2` / `eclipse.repo.<pv>.osgi` (platform), `indexed.ecl-<pv>` or `indexed.ecl-<YYYY-MM>` selector (default `true`), `-plugin.*` pair selecting exactly one backend. Copy the previous release's `.bnd` and adjust.
 - Platform reltag `R-<pv>-<YYYYMMDDHHMM>`; SimRel reltag `<YYYYMMDDHHMM>`. Verify from `compositeContent.jar` on download.eclipse.org.
 - Generate the index with `indexed...=false` + `bnd repo refresh`/`repo list`, commit only the `_p2.index.xml.gz` index file (no downloaded bundles), set selector back to `true`. Do not commit `build/cache`.

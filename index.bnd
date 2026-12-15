@@ -22,26 +22,26 @@
     bndtools/workspace-templates/eclipse-apps/headless; \
         name="Eclipse RCP Headless"; \
         description="Headless Equinox application example."; \
-        require="bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
+        require="bndtools/workspace-templates/eclipse/eclipse_4.42_platform", \
     bndtools/workspace-templates/eclipse-apps/ui; \
         name="Eclipse RCP SWT"; \
         description="SWT and JFace dialog application example."; \
-        require="bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
+        require="bndtools/workspace-templates/eclipse/eclipse_4.42_platform", \
     bndtools/workspace-templates/eclipse-apps/app-ui; \
         name="Eclipse RCP E4 Application"; \
         description="Eclipse 4 application with model, handlers, and CSS."; \
-        require="bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
+        require="bndtools/workspace-templates/eclipse/eclipse_4.42_platform", \
     bndtools/workspace-templates/eclipse-apps/tray-app; \
         name="Eclipse RCP Tray Application"; \
         description="SWT system tray application with menus and dialogs."; \
-        require="bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
+        require="bndtools/workspace-templates/eclipse/eclipse_4.42_platform", \
     bndtools/workspace-templates/eclipse-apps/swtbot-repo; \
         name="Eclipse SWTBot Repository"; \
         description="Shared SWTBot repository configuration for Eclipse application tests.", \
     bndtools/workspace-templates/eclipse-apps/swtbot-tests; \
         name="Eclipse RCP SWTBot Tests"; \
         description="SWTBot UI tests for the Eclipse 4 application example."; \
-        require="bndtools/workspace-templates/eclipse-apps/app-ui,bndtools/workspace-templates/eclipse-apps/swtbot-repo,bndtools/workspace-templates/eclipse/eclipse_4.41_platform", \
+        require="bndtools/workspace-templates/eclipse-apps/app-ui,bndtools/workspace-templates/eclipse-apps/swtbot-repo,bndtools/workspace-templates/eclipse/eclipse_4.42_platform", \
     bndtools/workspace-templates/eclipse-epp-products/2026-12/shared; \
         name="Eclipse EPP 2026-12 Shared"; \
         description="Shared standalone launch configuration and OSGi indexes for Eclipse EPP 2026-12 products.", \
@@ -94,12 +94,20 @@
     eclipse-tycho/tycho/setup/bnd-templates/pomless-configurator/; \
         name=maven-tycho-build2; \
         description="Setup a maven pomless build for bnd workspace (IDE / bndtools first) including customization using a configurator pom.", \
+    bndtools/workspace-templates/eclipse/eclipse_4.42_platform; \
+        name="Eclipse Platform 4.42"; \
+        description="Eclipse Platform R-4.42-202611252300", \
+    bndtools/workspace-templates/eclipse/eclipse_4.42_simrel_2026-12; \
+        name="Eclipse SimRel 4.42/2026-12"; \
+        description="Eclipse Simultaneous Release 4.42/202612091000", \
     bndtools/workspace-templates/eclipse/eclipse_4.41_platform; \
         name="Eclipse Platform 4.41"; \
-        description="Eclipse Platform R-4.41-202608281142", \
+        description="Eclipse Platform R-4.41-202608281142"; \
+        archived=true, \
     bndtools/workspace-templates/eclipse/eclipse_4.41_simrel_2026-09; \
         name="Eclipse SimRel 4.41/2026-09"; \
-        description="Eclipse Simultaneous Release 4.41/202609091000", \
+        description="Eclipse Simultaneous Release 4.41/202609091000"; \
+        archived=true, \
     bndtools/workspace-templates/eclipse/eclipse_4.40_platform; \
         name="Eclipse Platform 4.40"; \
         description="Eclipse Platform R-4.40-202606010713"; \
