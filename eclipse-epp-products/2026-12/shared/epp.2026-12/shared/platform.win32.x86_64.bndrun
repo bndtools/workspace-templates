@@ -1,0 +1,11 @@
+# Windows x86_64 (win32/x86_64) target platform.
+# Included by the <package>.win32.bndrun launch files.
+
+platform.os = win32
+platform.ws = win32
+platform.arch = x86_64
+
+-runproperties.platform: \
+	osgi.os=${platform.os},\
+	osgi.ws=${platform.ws},\
+	osgi.arch=${platform.arch}

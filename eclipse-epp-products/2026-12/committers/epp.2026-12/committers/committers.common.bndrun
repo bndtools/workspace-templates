@@ -1,0 +1,83 @@
+# Eclipse IDE for Eclipse Committers (EPP 2026-12)
+# Recreates the installed package eclipse-committers-2026-12-R: same bundles, start levels, eclipse.ini and
+# config.ini; bnd's launcher and org.bndtools.applaunch stand in for the Equinox launcher.
+# Generated from the p2 metadata of the EPP and SimRel repositories (skill add-eclipse-epp-release).
+# ~ keeps the values of this file over the ones of eclipse.shared.bndrun.
+-include: ~${.}/../shared/eclipse.shared.bndrun
+
+committers.features = \
+	org.eclipse.buildship,\
+	org.eclipse.e4.core.tools.feature,\
+	org.eclipse.eclemma.feature,\
+	org.eclipse.egit.gitflow.feature,\
+	org.eclipse.epp.package.committers.feature,\
+	org.eclipse.jdt,\
+	org.eclipse.jdt.bcoview.feature,\
+	org.eclipse.jgit.http.apache,\
+	org.eclipse.m2e.feature,\
+	org.eclipse.m2e.lemminx.feature,\
+	org.eclipse.m2e.pde.feature,\
+	org.eclipse.mylyn.commons.activity.feature,\
+	org.eclipse.mylyn.egit.feature,\
+	org.eclipse.mylyn.git.feature,\
+	org.eclipse.mylyn.github.feature,\
+	org.eclipse.mylyn.ide.feature,\
+	org.eclipse.mylyn.jdt.feature,\
+	org.eclipse.mylyn.jenkins.feature,\
+	org.eclipse.mylyn.pde.feature,\
+	org.eclipse.mylyn.reviews.feature,\
+	org.eclipse.pde,\
+	org.eclipse.pde.spies,\
+	org.eclipse.rcp,\
+	org.eclipse.swt.tools.feature,\
+	org.eclipse.wildwebdeveloper.embedder.node.feature,\
+	org.eclipse.wildwebdeveloper.feature
+
+-runrequires.product: \
+	${map;feature;${committers.features}},\
+	bnd.identity;id=slf4j.simple
+
+# eclipse.ini: the VM arguments after -vmargs (vmargs.common: added by units of every package).
+-runvm: \
+	${vmargs.common},\
+	-Dosgi.requiredJavaVersion=25,\
+	-Dosgi.instance.area.default=@user.home/eclipse-workspace,\
+	-Dosgi.dataAreaRequiresExplicitInit=true,\
+	-Dorg.eclipse.swt.graphics.Resource.reportNonDisposed=true,\
+	-Declipse.e4.inject.javax.warning=false,\
+	-Dorg.slf4j.simpleLogger.defaultLogLevel=off,\
+	-Dsun.java.command=Eclipse,\
+	-Declipse.platform.mergeTrust=true,\
+	-XX:+UseG1GC,\
+	-XX:+UseStringDeduplication,\
+	--add-modules=ALL-SYSTEM,\
+	--enable-native-access=ALL-UNNAMED
+
+# eclipse.ini: the arguments the Equinox launcher hands to Java. Left out is what only the
+# native launcher reads (-startup, --launcher.library, --launcher.defaultAction) and -vm,
+# the product runs on the JVM bnd is started with.
+-runprogramargs: \
+	${launcher.args},\
+	-product, org.eclipse.epp.package.committers.product,\
+	-showsplash, org.eclipse.epp.package.common,\
+	--launcher.appendVmargs,\
+	-vmargs, ${-runvm}${if;${def;-runvm.platform};,${-runvm.platform}}
+
+# config.ini. Left out: osgi.bundles, osgi.framework, osgi.framework.extensions and the
+# simpleconfigurator url (bnd installs the bundles), eclipse.p2.* (there is no p2 profile) and
+# osgi.splashPath (no splash screen). osgi.install.area is set by the native launcher to the
+# installation folder. osgi.instance.area is the workspace of this launch (as -data would set it):
+# <product>/workspace, ignored by git, so no workspace dialog appears.
+-runproperties: \
+	eclipse.application=org.eclipse.ui.ide.workbench,\
+	eclipse.buildId=4.42.0.20261203-0334,\
+	eclipse.product=org.eclipse.epp.package.committers.product,\
+	osgi.bundles.defaultStartLevel=4,\
+	osgi.install.area=${.}/generated,\
+	osgi.instance.area=${.}/workspace
+
+# The configuration area of the installation (bnd's framework storage) below the install area,
+# kept between launches like the configuration folder of the installation. One per platform, so a
+# Windows and a WSL launch from the same checkout do not share it.
+-runstorage: ${.}/generated/configuration-${platform.os}
+-runkeep: true

@@ -1,0 +1,20 @@
+# macOS Apple Silicon (cocoa/aarch64) target platform.
+# Included by the <package>.macosx.bndrun launch files.
+
+# Selects the matching SWT, launcher and filesystem fragments from the features.
+platform.os = macosx
+platform.ws = cocoa
+platform.arch = aarch64
+# -runbundles+ entries that drop bundles of other platforms (see eclipse.shared.bndrun)
+platform.foreign = \
+	!org.eclipse.ecf.provider.filetransfer.httpclient5.win32,\
+	!org.apache.httpcomponents.client5.httpclient5-win
+
+-runproperties.platform: \
+	osgi.os=${platform.os},\
+	osgi.ws=${platform.ws},\
+	osgi.arch=${platform.arch}
+
+-runvm.platform: \
+	-XstartOnFirstThread,\
+	-Dorg.eclipse.swt.internal.carbon.smallFonts

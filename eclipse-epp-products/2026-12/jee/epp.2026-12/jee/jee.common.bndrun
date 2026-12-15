@@ -1,0 +1,140 @@
+# Eclipse IDE for Enterprise Java and Web Developers (EPP 2026-12)
+# Recreates the installed package eclipse-jee-2026-12-R: same bundles, start levels, eclipse.ini and
+# config.ini; bnd's launcher and org.bndtools.applaunch stand in for the Equinox launcher.
+# Generated from the p2 metadata of the EPP and SimRel repositories (skill add-eclipse-epp-release).
+# ~ keeps the values of this file over the ones of eclipse.shared.bndrun.
+-include: ~${.}/../shared/eclipse.shared.bndrun
+
+# Root features of the package that are left out:
+# - org.eclipse.jpt.jpa.feature: Dali JPA tools: the feature.xml imports org.eclipse.datatools.*.feature version 2, SimRel only has 1.15.x. p2 tolerates this, bnd treats it as mandatory
+# - org.eclipse.jpt.jpa.eclipselink.feature: see org.eclipse.jpt.jpa.feature
+jee.features = \
+	org.eclipse.buildship,\
+	org.eclipse.datatools.common.doc.user,\
+	org.eclipse.datatools.connectivity.doc.user,\
+	org.eclipse.datatools.connectivity.feature,\
+	org.eclipse.datatools.connectivity.oda.designer.core.feature,\
+	org.eclipse.datatools.connectivity.oda.designer.feature,\
+	org.eclipse.datatools.connectivity.oda.feature,\
+	org.eclipse.datatools.doc.user,\
+	org.eclipse.datatools.enablement.apache.derby.feature,\
+	org.eclipse.datatools.enablement.feature,\
+	org.eclipse.datatools.enablement.hsqldb.feature,\
+	org.eclipse.datatools.enablement.ibm.feature,\
+	org.eclipse.datatools.enablement.ingres.feature,\
+	org.eclipse.datatools.enablement.jdbc.feature,\
+	org.eclipse.datatools.enablement.jdt.feature,\
+	org.eclipse.datatools.enablement.msft.feature,\
+	org.eclipse.datatools.enablement.mysql.feature,\
+	org.eclipse.datatools.enablement.oda.designer.feature,\
+	org.eclipse.datatools.enablement.oda.feature,\
+	org.eclipse.datatools.enablement.oracle.feature,\
+	org.eclipse.datatools.enablement.postgresql.feature,\
+	org.eclipse.datatools.enablement.sap.feature,\
+	org.eclipse.datatools.enablement.sdk.feature,\
+	org.eclipse.datatools.enablement.sqlite.feature,\
+	org.eclipse.datatools.enablement.sybase.feature,\
+	org.eclipse.datatools.intro,\
+	org.eclipse.datatools.modelbase.feature,\
+	org.eclipse.datatools.sdk.feature,\
+	org.eclipse.datatools.sqldevtools.data.feature,\
+	org.eclipse.datatools.sqldevtools.ddl.feature,\
+	org.eclipse.datatools.sqldevtools.ddlgen.feature,\
+	org.eclipse.datatools.sqldevtools.feature,\
+	org.eclipse.datatools.sqldevtools.parsers.feature,\
+	org.eclipse.datatools.sqldevtools.results.feature,\
+	org.eclipse.datatools.sqldevtools.schemaobjecteditor.feature,\
+	org.eclipse.datatools.sqldevtools.sqlbuilder.feature,\
+	org.eclipse.datatools.sqltools.doc.user,\
+	org.eclipse.eclemma.feature,\
+	org.eclipse.epp.package.jee.feature,\
+	org.eclipse.jdt,\
+	org.eclipse.jdt.bcoview.feature,\
+	org.eclipse.jpt.common.eclipselink.feature,\
+	org.eclipse.jpt.common.feature,\
+	org.eclipse.jpt.jaxb.eclipselink.feature,\
+	org.eclipse.jpt.jaxb.feature,\
+	org.eclipse.jsf.feature,\
+	org.eclipse.jst.common.fproj.enablement.jdt,\
+	org.eclipse.jst.enterprise_ui.feature,\
+	org.eclipse.jst.jsf.apache.trinidad.tagsupport.feature,\
+	org.eclipse.jst.server_adapters.ext.feature,\
+	org.eclipse.jst.server_adapters.feature,\
+	org.eclipse.jst.server_ui.feature,\
+	org.eclipse.jst.web_ui.feature,\
+	org.eclipse.jst.webpageeditor.feature,\
+	org.eclipse.jst.ws.axis2tools.feature,\
+	org.eclipse.jst.ws.cxf.feature,\
+	org.eclipse.jst.ws.jaxws.dom.feature,\
+	org.eclipse.jst.ws.jaxws.feature,\
+	org.eclipse.m2e.feature,\
+	org.eclipse.m2e.lemminx.feature,\
+	org.eclipse.m2e.logback.feature,\
+	org.eclipse.m2e.pde.feature,\
+	org.eclipse.m2e.wtp.feature,\
+	org.eclipse.m2e.wtp.jaxrs.feature,\
+	org.eclipse.m2e.wtp.jpa.feature,\
+	org.eclipse.m2e.wtp.jsf.feature,\
+	org.eclipse.mylyn.commons.activity.feature,\
+	org.eclipse.mylyn.egit.feature,\
+	org.eclipse.mylyn.git.feature,\
+	org.eclipse.mylyn.github.feature,\
+	org.eclipse.mylyn.ide.feature,\
+	org.eclipse.mylyn.jdt.feature,\
+	org.eclipse.mylyn.jenkins.feature,\
+	org.eclipse.mylyn.pde.feature,\
+	org.eclipse.mylyn.reviews.feature,\
+	org.eclipse.pde,\
+	org.eclipse.tips.feature,\
+	org.eclipse.wildwebdeveloper.embedder.node.feature,\
+	org.eclipse.wildwebdeveloper.feature,\
+	org.eclipse.wst.common.fproj,\
+	org.eclipse.wst.server_adapters.feature,\
+	org.eclipse.wst.xsl.feature
+
+-runrequires.product: \
+	${map;feature;${jee.features}}
+
+# eclipse.ini: the VM arguments after -vmargs (vmargs.common: added by units of every package).
+-runvm: \
+	${vmargs.common},\
+	-Dosgi.requiredJavaVersion=25,\
+	-Dosgi.instance.area.default=@user.home/eclipse-workspace,\
+	-Dosgi.dataAreaRequiresExplicitInit=true,\
+	-Dorg.eclipse.swt.graphics.Resource.reportNonDisposed=true,\
+	-Declipse.e4.inject.javax.warning=false,\
+	-Dsun.java.command=Eclipse,\
+	-Declipse.platform.mergeTrust=true,\
+	-XX:+UseG1GC,\
+	-XX:+UseStringDeduplication,\
+	--add-modules=ALL-SYSTEM,\
+	--enable-native-access=ALL-UNNAMED
+
+# eclipse.ini: the arguments the Equinox launcher hands to Java. Left out is what only the
+# native launcher reads (-startup, --launcher.library, --launcher.defaultAction) and -vm,
+# the product runs on the JVM bnd is started with.
+-runprogramargs: \
+	${launcher.args},\
+	-product, org.eclipse.epp.package.jee.product,\
+	-showsplash, org.eclipse.epp.package.common,\
+	--launcher.appendVmargs,\
+	-vmargs, ${-runvm}${if;${def;-runvm.platform};,${-runvm.platform}}
+
+# config.ini. Left out: osgi.bundles, osgi.framework, osgi.framework.extensions and the
+# simpleconfigurator url (bnd installs the bundles), eclipse.p2.* (there is no p2 profile) and
+# osgi.splashPath (no splash screen). osgi.install.area is set by the native launcher to the
+# installation folder. osgi.instance.area is the workspace of this launch (as -data would set it):
+# <product>/workspace, ignored by git, so no workspace dialog appears.
+-runproperties: \
+	eclipse.application=org.eclipse.ui.ide.workbench,\
+	eclipse.buildId=4.42.0.20261203-0334,\
+	eclipse.product=org.eclipse.epp.package.jee.product,\
+	osgi.bundles.defaultStartLevel=4,\
+	osgi.install.area=${.}/generated,\
+	osgi.instance.area=${.}/workspace
+
+# The configuration area of the installation (bnd's framework storage) below the install area,
+# kept between launches like the configuration folder of the installation. One per platform, so a
+# Windows and a WSL launch from the same checkout do not share it.
+-runstorage: ${.}/generated/configuration-${platform.os}
+-runkeep: true

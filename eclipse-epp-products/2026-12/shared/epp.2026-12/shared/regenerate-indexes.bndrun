@@ -1,0 +1,24 @@
+# Regenerates index/*.xml.gz from the p2 repositories. Not a launch: it only carries the
+# two P2Repository plugins, which read the p2 metadata (about 2 minutes, cached in ~/.bnd/urlcache).
+#
+#   ../../bnd.sh repo -w shared/regenerate-indexes.bndrun list
+#
+# The SimRel composite (releases/<release>) also contains the EPP repository as a child; the EPP
+# repository itself only has the branding features and bundles and the native launchers of the
+# packages. For another release use the add-eclipse-epp-release skill, see ../../README.md.
+
+-standalone: true
+
+-plugin.p2-simrel: \
+	aQute.bnd.repository.p2.provider.P2Repository;\
+		name     = 'SimRel-2026-12';\
+		url      = 'https://download.eclipse.org/releases/2026-12/';\
+		location = '${.}/index/simrel-2026-12.xml.gz';\
+		cache    = '${.}/../.cache/p2-simrel-2026-12'
+
+-plugin.p2-epp: \
+	aQute.bnd.repository.p2.provider.P2Repository;\
+		name     = 'Eclipse Technology EPP 2026-12';\
+		url      = 'https://download.eclipse.org/technology/epp/packages/2026-12';\
+		location = '${.}/index/epp-2026-12.xml.gz';\
+		cache    = '${.}/../.cache/p2-epp-2026-12'
