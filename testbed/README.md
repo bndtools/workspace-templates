@@ -64,6 +64,9 @@ Options:
 | `--run-timeout <s>` | launch time for long running apps (default 90) |
 | `--keep-all` | keep passing workspaces too |
 | `--work-dir <dir>` | output directory (default `testbed/work/<os>-<bnd>-<timestamp>`, must be empty) |
+| `--demo` | opt-in paced macOS SWTBot walkthrough; requires exactly `--fragment eclipse-apps__swtbot-tests`, retains workspace |
+| `--demo-step-seconds <1..60>` | how long each demo state remains visible (default 4); normal tests keep their existing speed |
+| `--demo-record manual\|none` | wait for manual macOS recording (default), or rehearse without recording |
 
 Environment: `JAVA_HOME`; `TESTBED_CURL_OPTS` for extra curl options (for
 example `--ssl-no-revoke` behind TLS interception).
@@ -72,6 +75,124 @@ Slugs are the fragment path with `/` replaced by `__`, e.g.
 `eclipse-apps__app-ui`, `eclipse__eclipse_4.41_platform`.
 
 Exit code is `1` when any step failed.
+
+## Record a macOS Demo
+
+The demo reuses the real build, resolve, SWTBot lifecycle scenario, assertions,
+JUnit XML, and report. It activates the RCP window, shows the Sample Part and
+its five rows, selects each row, and holds the Quit confirmation before
+closing. SWTBot actions use a 750 ms playback delay; meaningful states remain
+visible for `--demo-step-seconds`. Ordinary tests keep the 100 ms delay and
+have no demo holds. SWTBot may trigger widget events without moving the system
+pointer or animating menus.
+Demo row changes use the SWT selection API on the UI thread, then immediately
+timestamp the result. This avoids extra SWTBot notification delays shifting
+the selection captions; holds still run on the background test thread.
+
+Use an unlocked, logged-in Mac and an agreed recording region/time slot,
+especially on a shared machine. Close sensitive windows and avoid notifications.
+Authorize only the recording application under **System Settings > Privacy &
+Security > Screen Recording** if requested; restarting it may be necessary.
+Accessibility authorization is not required for in-process SWTBot actions.
+No microphone, system preference, or screen recording is enabled by the testbed.
+
+On this Apple Silicon Mac, Homebrew Bash and Java 21 can be selected as follows:
+
+```bash
+export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+/opt/homebrew/bin/bash testbed/testbed.sh \
+  --bnd snapshot \
+  --fragment eclipse-apps__swtbot-tests \
+  --demo --demo-step-seconds 4 --demo-record manual
+```
+
+The demo prepares and resolves everything **before** its recording checkpoint.
+It defaults to a launch deadline of at least 240 seconds, increased for longer
+state holds; `--run-timeout` overrides this. Keep enough time for cold startup
+and all holds. Preparation failure never prompts you to record.
+
+1. Rehearse first with `--demo-record none`. This opens/closes the real app and
+   generates step events, but never starts recording.
+2. Run with `--demo-record manual` in an interactive terminal. At **Demo ready**,
+   press **Shift-Command-5**, choose **Record Selected Portion**, frame only the
+   intended app area, choose a local save location, and set microphone to **None**.
+   Leave space for the Quit dialog. A short pilot is recommended before a full take.
+3. Start recording, return to the terminal, and type `start` followed by Enter.
+   Any other response cancels before launch.
+4. After the walkthrough, stop using **Command-Control-Escape** or the menu-bar
+   stop button. The testbed does not stop a manually started recording, including
+   on failure or cancellation.
+5. Save/move the movie to `<work-dir>/eclipse-apps__swtbot-tests/demo/demo.mov`.
+   Review the JUnit result and video locally before sharing anything.
+
+Demo outputs live beside the retained workspace, not in temporary runtime storage:
+
+```text
+<work-dir>/eclipse-apps__swtbot-tests/demo/
+  capture.log           recording instructions and launch completion
+  events.tsv            monotonic step starts/ends; completion or abortion
+  demo.mov              your manually recorded video, if supplied
+  captions.srt          generated after explicit synchronization
+  captions.vtt
+  timing.tsv
+```
+
+The report links existing demo outputs. If you add the movie or subtitles after
+the run, regenerate its links with
+`perl testbed/lib/report.pl <work-dir> .`.
+Demo runs omit full-desktop screenshots from the test; existing app-window
+screenshots remain inside the retained workspace. The macOS launch still uses
+`-XstartOnFirstThread` and headless **AWT** to avoid a startup deadlock; native
+**SWT** windows are not made headless by that setting.
+
+### Add synchronized subtitles
+
+Step events record actual execution, not assumed delays. A demo must complete
+its lifecycle assertions before caption conversion accepts its events. Also
+check the testbed/JUnit result: later teardown failures are not movie success.
+Interrupted or incomplete events are rejected.
+
+Open the movie and find the timestamp where **Sample item 1 first becomes
+selected** (`select-1`). Supply that movie time in seconds, up to three decimal
+places, and the total movie duration. The converter uses that visual anchor to
+align all cues, saves the measured offset, and rejects cues outside the movie.
+Do not treat pressing Enter or starting a recorder process as the first frame.
+
+```bash
+# Example only: replace paths and measured times for your take.
+perl testbed/lib/demo-captions.pl \
+  --events <work-dir>/eclipse-apps__swtbot-tests/demo/events.tsv \
+  --output-dir <work-dir>/eclipse-apps__swtbot-tests/demo \
+  --sync-step select-1 --sync-at 25.350 --duration 70.000
+```
+
+Existing caption files are not overwritten. Use a fresh output directory for
+a revised alignment. Inspect first selection, confirmation, and shutdown cues;
+target alignment within 0.5 seconds.
+
+Optional MP4 with selectable subtitles (requires FFmpeg):
+
+```bash
+ffmpeg -i demo.mov -i captions.srt \
+  -map 0:v:0 -map 1:0 -c:v libx264 -pix_fmt yuv420p -c:s mov_text \
+  -metadata:s:s:0 language=eng -movflags +faststart demo-captioned.mp4
+```
+
+Player support varies; keep the external SRT/VTT too. The FFmpeg installation
+inspected on this Mac supports `mov_text`, but lacks `subtitles`/`ass` filters,
+so burned-in captions are not included. Native CLI recording automation is
+also deferred until permission, framing, and reliable movie finalization have
+been verified in a consented pilot. `--demo-record native` is not supported.
+
+Only the app walkthrough is recorded by this workflow. Build/resolve output
+remains in logs; demonstrating those steps would require a separately framed
+terminal recording.
+
+Focused, display-free checks:
+
+```bash
+prove testbed/tests/*.t
+```
 
 ## Output
 

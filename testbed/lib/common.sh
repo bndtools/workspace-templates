@@ -46,11 +46,22 @@ kill_tree() {
     winpid="$(cat "/proc/$pid/winpid" 2>/dev/null || true)"
     [[ -n "$winpid" ]] && taskkill //T //F //PID "$winpid" >/dev/null 2>&1 || true
   else
-    pkill -TERM -P "$pid" 2>/dev/null || true
-    kill -TERM "$pid" 2>/dev/null || true
+    local child pids=()
+    while IFS= read -r child; do pids+=("$child"); done < <(
+      ps -ax -o pid= -o ppid= | awk -v root="$pid" '
+        { parent[$1]=$2 }
+        END {
+          for (p in parent) {
+            ancestor=p
+            while (ancestor in parent && ancestor != root) ancestor=parent[ancestor]
+            if (ancestor == root && p != root) print p
+          }
+        }'
+    )
+    pids+=("$pid")
+    for child in "${pids[@]}"; do kill -TERM "$child" 2>/dev/null || true; done
     sleep 2
-    pkill -KILL -P "$pid" 2>/dev/null || true
-    kill -KILL "$pid" 2>/dev/null || true
+    for child in "${pids[@]}"; do kill -KILL "$child" 2>/dev/null || true; done
   fi
 }
 
@@ -67,8 +78,16 @@ run_with_timeout() {
   fi
   RUN_PROBE_OK=0
   # open but silent stdin: gogo shell stops the framework on EOF
-  ( cd "$dir" && exec "$@" ) >"$log" 2>&1 < <(sleep "$((secs + 10))") &
+  local input_fd
+  exec {input_fd}< <(sleep "$((secs + 10))")
+  local input_pid=$!
+  ( cd "$dir" && exec "$@" ) >"$log" 2>&1 <&"$input_fd" &
   local pid=$!
+  exec {input_fd}<&-
+  if [[ "${DEMO:-0}" == 1 ]]; then
+    trap 'trap - INT TERM; kill_tree "$pid"; kill "$input_pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; wait "$input_pid" 2>/dev/null || true; err "demo interrupted; stop any manual recording"; return 130' INT
+    trap 'trap - INT TERM; kill_tree "$pid"; kill "$input_pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; wait "$input_pid" 2>/dev/null || true; err "demo terminated; stop any manual recording"; return 143' TERM
+  fi
   local start elapsed=0
   start="$(now_s)"
   while kill -0 "$pid" 2>/dev/null; do
@@ -78,12 +97,20 @@ run_with_timeout() {
     elapsed=$(( $(now_s) - start ))
     if (( elapsed >= secs )); then
       kill_tree "$pid"
+      kill "$input_pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
+      wait "$input_pid" 2>/dev/null || true
+      if [[ "${DEMO:-0}" == 1 ]]; then trap - INT TERM; fi
       return 124
     fi
     sleep 1
   done
-  wait "$pid"
+  local rc=0
+  wait "$pid" || rc=$?
+  kill "$input_pid" 2>/dev/null || true
+  wait "$input_pid" 2>/dev/null || true
+  if [[ "${DEMO:-0}" == 1 ]]; then trap - INT TERM; fi
+  return "$rc"
 }
 
 # Sorted -runbundles entries of a bndrun (commas inside quotes are not separators).
