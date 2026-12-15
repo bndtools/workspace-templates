@@ -85,6 +85,60 @@
         name="Eclipse EPP 2026-12 Scout"; \
         description="Standalone launch for Eclipse for Scout Developers (2026-12)."; \
         require="bndtools/workspace-templates/eclipse-epp-products/2026-12/shared", \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/shared; \
+        name="Eclipse EPP 2026-09 Shared"; \
+        description="Shared standalone launch configuration and OSGi indexes for Eclipse EPP 2026-09 products."; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/committers; \
+        name="Eclipse EPP 2026-09 Committers"; \
+        description="Standalone launch for Eclipse IDE for Eclipse Committers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/cpp; \
+        name="Eclipse EPP 2026-09 C/C++"; \
+        description="Standalone launch for Eclipse IDE for C/C++ Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/dsl; \
+        name="Eclipse EPP 2026-09 DSL"; \
+        description="Standalone launch for Eclipse DSL Tools (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/embedcpp; \
+        name="Eclipse EPP 2026-09 Embedded C/C++"; \
+        description="Standalone launch for Eclipse IDE for Embedded C/C++ Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/java; \
+        name="Eclipse EPP 2026-09 Java"; \
+        description="Standalone launch for Eclipse IDE for Java Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/jee; \
+        name="Eclipse EPP 2026-09 Enterprise Java"; \
+        description="Standalone launch for Eclipse IDE for Enterprise Java and Web Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/modeling; \
+        name="Eclipse EPP 2026-09 Modeling"; \
+        description="Standalone launch for Eclipse Modeling Tools (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/php; \
+        name="Eclipse EPP 2026-09 PHP"; \
+        description="Standalone launch for Eclipse IDE for PHP Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/rcp; \
+        name="Eclipse EPP 2026-09 RCP and RAP"; \
+        description="Standalone launch for Eclipse for RCP and RAP Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
+    bndtools/workspace-templates/eclipse-epp-products/2026-09/scout; \
+        name="Eclipse EPP 2026-09 Scout"; \
+        description="Standalone launch for Eclipse for Scout Developers (2026-09)."; \
+        require="bndtools/workspace-templates/eclipse-epp-products/2026-09/shared"; \
+        archived=true, \
     mnlipp/de.mnl.osgi/de.mnl.osgi.bnd.repository/workspace-template; \
         name=IndexedMavenRepository; \
         description="Provide an OSGi repository derived from a subset of one or more maven repositories", \
