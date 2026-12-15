@@ -6,14 +6,14 @@ This folder contains bnd workspace template fragments for Eclipse Platform and E
 
 Each fragment provides one repository:
 
-- `eclipse_<platform-version>_platform` provides the Eclipse Platform update site. For example, `eclipse_4.41_platform`.
-- `eclipse_<platform-version>_simrel_<YYYY-MM>` provides the SimRel repository for that platform generation. For example, `eclipse_4.41_simrel_2026-09`.
+- `eclipse_<platform-version>_platform` provides the Eclipse Platform update site. For example, `eclipse_4.42_platform`.
+- `eclipse_<platform-version>_simrel_<YYYY-MM>` provides the SimRel repository for that platform generation. For example, `eclipse_4.42_simrel_2026-12`.
 
-The fragment's `cnf/ext` file records the platform version and release timestamp. Platform timestamps use the `R-<version>-<YYYYMMDDHHMM>` form; SimRel timestamps use `<YYYYMMDDHHMM>`. Repository properties are release-specific, such as `eclipse.repo.4.41.p2` for Platform and `eclipse.repo.2026-09.p2` for SimRel. Keep the fragment directory, configuration filename, version properties, repository property names, and generated index filename consistent when adding a release.
+The fragment's `cnf/ext` file records the platform version and release timestamp. Platform timestamps use the `R-<version>-<YYYYMMDDHHMM>` form; SimRel timestamps use `<YYYYMMDDHHMM>`. Repository properties are release-specific, such as `eclipse.repo.4.42.p2` for Platform and `eclipse.repo.2026-12.p2` for SimRel. Keep the fragment directory, configuration filename, version properties, repository property names, and generated index filename consistent when adding a release.
 
 ## Including Multiple Versions
 
-Platform and SimRel fragments have version-specific repository property names, so multiple versions can be included in the same bnd workspace. Select each desired fragment when creating or configuring the workspace. For example, a workspace can include Platform 4.40 and 4.41, and either or both matching SimRel repositories.
+Platform and SimRel fragments have version-specific repository property names, so multiple versions can be included in the same bnd workspace. Select each desired fragment when creating or configuring the workspace. For example, a workspace can include Platform 4.41 and 4.42, and either or both matching SimRel repositories.
 
 Each fragment exposes a P2 and an OSGi repository definition. Platform fragments use a release-specific `indexed.ecl-<version>` property, and SimRel fragments use a release-specific `indexed.ecl-<YYYY-MM>` property. Set the relevant selector to `false` to use P2 and generate an index, or `true` to use the indexed OSGi repository. Selectors can be set independently.
 

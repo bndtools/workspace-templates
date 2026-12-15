@@ -1,7 +1,7 @@
 # Eclipse Application Templates
 
 Select these fragments in the bndtools workspace wizard. Each application requires
-the Eclipse Platform 4.41 fragment through `index.bnd`; the platform fragment
+the Eclipse Platform 4.42 fragment through `index.bnd`; the platform fragment
 provides the `cnf/ext` repository configuration, without duplicating it here.
 
 | Fragment | Project | Example |
